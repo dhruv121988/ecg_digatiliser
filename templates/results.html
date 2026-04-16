@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}ECG Digitizer - Results{% endblock %}
+
+{% block content %}
+<div class="main-container">
+    <!-- Header -->
+    <div class="text-center mb-4">
+        <h2 class="fw-bold">
+            <i class="fas fa-check-circle text-success me-2"></i>
+            Digitization Results
+        </h2>
+        <p class="text-muted">Job ID: <code>{{ job_id }}</code></p>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-number">{{ output_files|length }}</div>
+                <div>Output Files</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-number">{{ job.uploaded_files|length }}</div>
+                <div>Images Processed</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-number">{{ "%.1f"|format((output_files|length / job.uploaded_files|length) * 100) }}%</div>
+                <div>Success Rate</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-number">
+                    {{ "%.1f"|format(output_files|sum(attribute='size') / 1024 / 1024) }}MB
+                </div>
+                <div>Total Size</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- File Downloads -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-download me-2"></i>
+                Download Results
+            </h5>
+        </div>
+        <div class="card-body">
+            {% if output_files %}
+                <div class="row">
+                    {% for file in output_files %}
+                    <div class="col-md-6 col-lg-4 mb-3">
+                        <div class="file-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="flex-grow-1">
+                                    <div class="d-flex align-items-center">
+                                        {% if file.name.endswith('.csv') %}
+                                            <i class="fas fa-file-csv text-success me-2"></i>
+                                        {% elif file.name.endswith('.json') %}
+                                            <i class="fas fa-file-code text-primary me-2"></i>
+                                        {% elif file.name.endswith('.png') %}
+                                            <i class="fas fa-file-image text-info me-2"></i>
+                                        {% else %}
+                                            <i class="fas fa-file text-secondary me-2"></i>
+                                        {% endif %}
+                                        <div>
+                                            <strong>{{ file.name }}</strong>
+                                            <br>
+                                            <small class="text-muted">{{ "%.2f"|format(file.size / 1024) }} KB</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <a href="{{ url_for('download_file', job_id=job_id, filename=file.name) }}" 
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-download"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-folder-open fa-3x text-muted mb-3"></i>
+                    <p class="text-muted">No output files found</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="text-center mt-4">
+        <a href="{{ url_for('index') }}" class="btn btn-custom me-2">
+            <i class="fas fa-plus me-2"></i>
+            Process More Files
+        </a>
+        <a href="{{ url_for('list_jobs') }}" class="btn btn-outline-secondary">
+            <i class="fas fa-history me-2"></i>
+            View All Jobs
+        </a>
+    </div>
+
+    <!-- Technical Details -->
+    <div class="card mt-4">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-info-circle me-2"></i>
+                Technical Details
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>Input Information</h6>
+                    <ul class="list-unstyled">
+                        <li><strong>Files Uploaded:</strong> {{ job.uploaded_files|length }}</li>
+                        <li><strong>Processing Time:</strong> {{ job.result.processed_files }} files processed</li>
+                        <li><strong>Output Format:</strong> CSV (digital signals), JSON (metadata)</li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h6>Output Information</h6>
+                    <ul class="list-unstyled">
+                        <li><strong>Signal Units:</strong> Microvolts (µV)</li>
+                        <li><strong>Sampling Rate:</strong> 500 Hz</li>
+                        <li><strong>Lead Configuration:</strong> 12-lead ECG standard</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

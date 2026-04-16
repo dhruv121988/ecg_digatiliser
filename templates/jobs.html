@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}ECG Digitizer - Job History{% endblock %}
+
+{% block content %}
+<div class="main-container">
+    <!-- Header -->
+    <div class="text-center mb-4">
+        <h2 class="fw-bold">
+            <i class="fas fa-history me-2"></i>
+            Processing History
+        </h2>
+        <p class="text-muted">Track your ECG digitization jobs</p>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-number">{{ jobs|length }}</div>
+                <div>Total Jobs</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-number">{{ jobs|selectattr('status', 'equalto', 'completed')|list|length }}</div>
+                <div>Completed</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-number">{{ jobs|selectattr('status', 'equalto', 'processing')|list|length }}</div>
+                <div>Processing</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-number">{{ jobs|selectattr('status', 'equalto', 'error')|list|length }}</div>
+                <div>Failed</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Jobs List -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="fas fa-list me-2"></i>
+                Recent Jobs
+            </h5>
+            <a href="{{ url_for('index') }}" class="btn btn-sm btn-custom">
+                <i class="fas fa-plus me-1"></i>
+                New Job
+            </a>
+        </div>
+        <div class="card-body">
+            {% if jobs %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Job ID</th>
+                                <th>Status</th>
+                                <th>Files</th>
+                                <th>Progress</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for job_id, job in jobs.items() %}
+                            <tr>
+                                <td>
+                                    <code>{{ job_id[:8] }}...</code>
+                                </td>
+                                <td>
+                                    <span class="status-badge status-{{ job.status }}">
+                                        {{ job.status.title() }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {{ job.uploaded_files|length if job.uploaded_files else 0 }} files
+                                </td>
+                                <td>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar {% if job.status == 'processing' %}progress-bar-striped progress-bar-animated{% endif %}" 
+                                             style="width: {{ job.progress }}%">
+                                            {{ job.progress }}%
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <small class="text-muted">
+                                        {{ moment(job.created_at).fromNow() if job.created_at else 'Unknown' }}
+                                    </small>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        {% if job.status == 'completed' %}
+                                            <a href="{{ url_for('results', job_id=job_id) }}" 
+                                               class="btn btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                        {% endif %}
+                                        {% if job.status == 'processing' %}
+                                            <button class="btn btn-outline-info" onclick="refreshJob('{{ job_id }}')">
+                                                <i class="fas fa-sync"></i>
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                    <h5>No Jobs Yet</h5>
+                    <p class="text-muted">Start by uploading your first ECG images</p>
+                    <a href="{{ url_for('index') }}" class="btn btn-custom">
+                        <i class="fas fa-plus me-2"></i>
+                        Create First Job
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Auto-refresh for processing jobs -->
+    {% if jobs|selectattr('status', 'equalto', 'processing')|list %}
+    <div class="alert alert-info mt-3">
+        <i class="fas fa-info-circle me-2"></i>
+        Some jobs are still processing. This page will automatically refresh every 10 seconds.
+    </div>
+    {% endif %}
+</div>
+
+<script>
+// Auto-refresh for processing jobs
+const hasProcessingJobs = {{ (jobs|selectattr('status', 'equalto', 'processing')|list|length > 0)|lower }};
+
+if (hasProcessingJobs) {
+    setTimeout(() => {
+        window.location.reload();
+    }, 10000);
+}
+
+function refreshJob(jobId) {
+    // Reload the page to refresh job status
+    window.location.reload();
+}
+
+// Simple moment.js-like function for relative time
+function moment(dateString) {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diff = now - date;
+    
+    const seconds = Math.floor(diff / 1000);
+    const minutes = Math.floor(seconds / 60);
+    const hours = Math.floor(minutes / 60);
+    const days = Math.floor(hours / 24);
+    
+    if (days > 0) return { fromNow: () => `${days} day${days > 1 ? 's' : ''} ago` };
+    if (hours > 0) return { fromNow: () => `${hours} hour${hours > 1 ? 's' : ''} ago` };
+    if (minutes > 0) return { fromNow: () => `${minutes} minute${minutes > 1 ? 's' : ''} ago` };
+    return { fromNow: () => 'Just now' };
+}
+</script>
+{% endblock %}
